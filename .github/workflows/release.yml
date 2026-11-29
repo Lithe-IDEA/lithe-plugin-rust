@@ -36,9 +36,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install the Rust targets
-        shell: bash
-        run: rustup target add ${{ matrix.targets }}
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          targets: ${{ matrix.targets }}
       - name: Build the backend
         run: node scripts/build-backend.mjs ${{ matrix.platform }}
       - uses: actions/upload-artifact@v4

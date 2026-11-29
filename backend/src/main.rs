@@ -23,6 +23,7 @@
 //! Cargo or rustup again. Cargo writes only to the project's target
 //! directory, and rustup only to its own toolchains.
 
+mod actions;
 mod analyzer;
 mod cargo;
 mod dependencies;
@@ -44,6 +45,11 @@ use std::sync::{Arc, OnceLock};
 fn main() {
     let workspace: Arc<OnceLock<Workspace>> = Arc::new(OnceLock::new());
     let mut backend = Backend::new("rust-support").version(env!("CARGO_PKG_VERSION"));
+    let runs = actions::Runs::register(&mut backend).expect("run action functions register");
+    backend.on_contexts_changed(move |_| {
+        runs.sync_reporting();
+        Ok(())
+    });
 
     let root = Arc::clone(&workspace);
     backend.on_initialize(move |initialize| {
