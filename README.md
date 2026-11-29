@@ -15,6 +15,14 @@ cargo、rustup 和 rust-analyzer 用你电脑上的，CodeLLDB 在第一次调�
 
 本插件取代 `lithe-plugin-cargo`。两个插件都声明了 `cargo` 构建系统，不要同时启用。
 
+## 当前文件与单个函数/测试运行
+
+插件通过 rust-analyzer `experimental/runnables` 识别 main、测试模块和单个测试函数，保留 Cargo package、target、features、环境变量及精确 filter。
+
+点击前重新读取文档、校验路径和版本，保存成功后才启动；rerun 会重新验证当前声明。工作区相对路径统一使用 `/`，拒绝绝对路径、盘符、反斜杠、`.`、`..` 与控制字符。构建窗口仍未提供测试树；单个测试可从编辑器 gutter 运行。
+
+2026-11-30，Windows 11 x64 的真实运行、精确单测试、陈旧版本、保存失败、rerun 和不安全路径回归通过。截图由固定 Viva 无头宿主生成，覆盖明暗主题、中英文及 before/after/hover，见 [截图目录](docs/assets/current-file-runs/)。macOS 原生窗口仍待 CI/实机复验。后端构建工具链固定 Rust 1.100.0。
+
 ## 功能
 
 | 功能 | 说明 |
@@ -30,6 +38,7 @@ cargo、rustup 和 rust-analyzer 用你电脑上的，CodeLLDB 在第一次调�
 | 新建项目 | 选择 Cargo，选二进制或库，生成 `Cargo.toml`、`.gitignore` 和 `src/main.rs` 或 `src/lib.rs` |
 | 工具链 | 找到电脑上的 cargo、rustup 和 rust-analyzer；项目可以固定用其中一个 Cargo |
 | 设置预览 | Rust 语言页和 Cargo 构建工具页画出设置的效果，见下文“设置预览” |
+
 
 ## 设置和构建选项
 
@@ -181,7 +190,7 @@ rust-analyzer 和 CodeLLDB 的启动结果由 Lithe 记在插件的日志通道�
 
 ## 本地打包
 
-需要 Rust 工具链和对应的 target（`rustup target add`）、Node.js 22+ 和 `zip`。macOS 上构建 darwin（通用二进制，ad-hoc 签名），
+需要 Rust 1.100.0 工具链和对应的 target（`rustup target add`）、Node.js 22+ 和 `zip`。macOS 上构建 darwin（通用二进制，ad-hoc 签名），
 Windows 上构建 windows-x64 和 windows-arm64：
 
 ```bash

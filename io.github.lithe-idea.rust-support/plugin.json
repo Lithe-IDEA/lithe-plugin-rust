@@ -35,12 +35,18 @@
     "process.build",
     "project.generate",
     "ui.contribute",
-    "workspace.metadata"
+    "workspace.metadata",
+    "documents.read",
+    "documents.save",
+    "editor.actions",
+    "run.start",
+    "languageServer.request"
   ],
   "activationEvents": [
     "onBuildSystem:cargo",
     "onDebug:codelldb",
-    "onLanguage:rust"
+    "onLanguage:rust",
+    "onWorkspaceOpen"
   ],
   "settings": [
     {
@@ -216,7 +222,14 @@
             }
           }
         }
-      }
+      },
+      "requestMethods": [
+        "experimental/runnables"
+      ],
+      "forwardNotifications": [
+        "textDocument/publishDiagnostics",
+        "$/progress"
+      ]
     }
   ],
   "buildSystems": [

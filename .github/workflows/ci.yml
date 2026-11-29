@@ -2,18 +2,41 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy, rust-analyzer, rust-src
+      - run: cargo fmt --manifest-path backend/Cargo.toml --all --check
+      - run: cargo clippy --manifest-path backend/Cargo.toml --all-targets --locked -- -D warnings
+      - run: cargo test --locked --manifest-path backend/Cargo.toml
+      - run: cargo build --locked --manifest-path backend/Cargo.toml
+      - run: node scripts/run/actions.mjs backend/target/debug/backend
+
   # The backend, the Cargo build provider that also starts rust-analyzer, built
   # for each archive on the system that links it: a universal binary on macOS,
   # x64 and ARM64 (cross-built with the MSVC ARM64 tools) on Windows. Its unit
   # tests run where the runner can execute what it builds.
   backend:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -37,15 +60,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install the Rust targets
-        shell: bash
-        run: rustup target add ${{ matrix.targets }}
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          targets: ${{ matrix.targets }}
+          components: rust-analyzer, rust-src
       - name: Test the backend
         if: matrix.test
         working-directory: backend
         run: cargo test --locked
       - name: Build the backend
         run: node scripts/build-backend.mjs ${{ matrix.platform }}
+      - name: Execute current file and an individual test with rust-analyzer
+        if: matrix.test
+        shell: bash
+        run: |
+          backend=".artifacts/backend-${{ matrix.platform }}/backend"
+          if [[ "$RUNNER_OS" == Windows ]]; then backend+=".exe"; fi
+          node scripts/run/actions.mjs "$backend"
       - uses: actions/upload-artifact@v4
         with:
           name: backend-${{ matrix.platform }}

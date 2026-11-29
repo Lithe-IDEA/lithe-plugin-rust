@@ -58,7 +58,7 @@ rustup 安装的 cargo 是指向 `rustup` 的符号链接，按启动时的名�
 
 **限制**：
 
-- 不提供测试：构建窗口里没有测试树，也不能单独运行一个测试；`cargo test` 可以在终端里运行。
+- 构建窗口里没有测试树；编辑器 gutter 已支持 rust-analyzer 识别的测试模块和单个测试，使用 Cargo 精确 filter。
 - 只读取打开的文件夹里的软件包；工作区成员在文件夹之外时不列出，记一条 WARN（`cargo.membersOutsideFolder`）。
 - 依赖树超过 Core 的上限时截断（`cargo.dependencyTreeTruncated`）。
 - 和 `lithe-plugin-cargo` 都声明了 `cargo` 构建系统，不要同时启用。
@@ -237,3 +237,13 @@ README 的“设置预览”放了其中的中文截图。没有做手工验收�
 `-windows-x64.zip` 和 `-windows-arm64.zip` 与 darwin 包只有后端程序不同（`bin/backend.exe`，包里的 `plugin.json`
 相应改写启动路径）。CI 在 Windows x64 和 ARM64 上构建后端并跑单元测试，没有在 Windows 版 Lithe 里安装和运行过插件。
 Windows 上 rustup 的代理是硬链接，cargo、rust-analyzer 的版本探针不受上面的 Core 修复影响。
+
+## 当前文件与单个函数/测试运行（本次改动）
+
+| 能力 | macOS | Windows | 证据 |
+| --- | --- | --- | --- |
+| 当前文件入口、单函数/测试 gutter、保存与 rerun 校验、相对路径安全 | implemented / pending | implemented / pending | `backend/src/actions.rs`、`scripts/run/actions.mjs`、`docs/assets/current-file-runs/` |
+
+2026-11-30，本地开发包在原生 Windows 11 Pro x64 完成真实工具 action 回归和 Viva 无头截图。宿主固定 `4191c1553486247026c767ccd52b5cd9e8f38115`，Core 固定 `d426f018065c950754140295e857bc71b870139f`。已覆盖 main/脚本、精确单测试、保存失败、陈旧文档、声明移除、rerun 和含中文空格路径；没有把组件或无头测试记作完整原生窗口验收。macOS 原生窗口及其他架构仍待 CI/实机验证。
+
+插件通过 rust-analyzer `experimental/runnables` 识别 main、测试模块和单个测试函数，保留 Cargo package、target、features、环境变量及精确 filter。 构建窗口仍未提供测试树；单个测试可从编辑器 gutter 运行。
