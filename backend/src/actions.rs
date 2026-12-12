@@ -19,7 +19,6 @@ pub struct Runs {
     worker: Mutex<Option<JoinHandle<()>>>,
     bindings: Mutex<HashMap<String, (u64, Subscription)>>,
     analysis_ready: Mutex<HashSet<(String, u64)>>,
-    progress_ready: Mutex<HashSet<(String, u64)>>,
 }
 
 // The desktop presents its translated editor-action failure; no plugin UI text is returned.
@@ -261,7 +260,6 @@ impl Runs {
             worker: Mutex::new(None),
             bindings: Mutex::new(HashMap::new()),
             analysis_ready: Mutex::new(HashSet::new()),
-            progress_ready: Mutex::new(HashSet::new()),
         });
         backend
             .function(COLLECT, collect)?
@@ -286,34 +284,24 @@ impl Runs {
         ] {
             let runs = Arc::clone(&runs);
             backend.on_host_notification(method, move |params| {
-                // Use standard progress and diagnostics: serverStatus requires
-                // a rust-analyzer capability the host does not advertise.
+                // $/progress is consumed by the host and cannot be forwarded, so run actions
+                // refresh on didChangeState (running) and textDocument/publishDiagnostics.
                 // Each boundary refreshes only once per context generation.
-                let progress =
-                    params["method"] == "$/progress" && params["params"]["value"]["kind"] == "end";
                 let ready = params["state"] == "running"
-                    || params["method"] == "textDocument/publishDiagnostics"
-                    || progress;
+                    || params["method"] == "textDocument/publishDiagnostics";
                 if params["serverID"] != "rust" || !ready {
                     return Ok(());
                 }
                 let reference = WorkspaceContext::from_value(&params["context"])?;
                 let key = (reference.context_id().to_owned(), reference.generation());
                 let mut analysis_ready = runs.analysis_ready.lock().unwrap();
-                let mut progress_ready = runs.progress_ready.lock().unwrap();
                 if params["state"] == "running" {
                     analysis_ready.remove(&key);
-                    progress_ready.remove(&key);
-                } else if progress {
-                    if !progress_ready.insert(key) {
-                        return Ok(());
-                    }
                 } else if !analysis_ready.insert(key) {
                     // One refresh after initial analysis is sufficient. Edits
                     // already make the host collect from the current buffer.
                     return Ok(());
                 }
-                drop(progress_ready);
                 drop(analysis_ready);
                 let mut bindings = runs.bindings.lock().unwrap();
                 if bindings
@@ -424,14 +412,6 @@ impl Runs {
             }
         }
         self.analysis_ready
-            .lock()
-            .unwrap()
-            .retain(|(id, generation)| {
-                bindings
-                    .get(id)
-                    .is_some_and(|(current, _)| current == generation)
-            });
-        self.progress_ready
             .lock()
             .unwrap()
             .retain(|(id, generation)| {

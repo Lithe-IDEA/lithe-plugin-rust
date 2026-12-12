@@ -30,6 +30,19 @@ import { parseArgs } from "node:util";
 const PACKAGE_DIR = "io.github.lithe-idea.rust-support";
 const ASSET_PREFIX = "rust-support";
 const BACKEND_PATH = "bin/backend";
+const HOST_OWNED_LSP_METHODS = new Set([
+  "initialize",
+  "initialized",
+  "shutdown",
+  "exit",
+  "textDocument/didOpen",
+  "textDocument/didChange",
+  "textDocument/didClose",
+  "textDocument/didSave",
+  "textDocument/willSave",
+  "textDocument/willSaveWaitUntil",
+  "workspace/didChangeWorkspaceFolders",
+]);
 const PLATFORMS = {
   darwin: { program: "backend", builtOn: "macOS" },
   "windows-x64": { program: "backend.exe", builtOn: "Windows" },
@@ -54,6 +67,15 @@ if (manifest.id === "dev.lithe" || manifest.id.startsWith("dev.lithe.")) problem
 for (const [where, launch] of launches(manifest)) {
   if (launch?.kind !== "packaged" || launch.path !== BACKEND_PATH) {
     problems.push(`plugin.json ${where} must be {"kind": "packaged", "path": "${BACKEND_PATH}"}`);
+  }
+}
+for (const [index, server] of (manifest.languageServers ?? []).entries()) {
+  for (const field of ["forwardNotifications", "requestMethods"]) {
+    for (const method of server[field] ?? []) {
+      if (method.startsWith("$/") || HOST_OWNED_LSP_METHODS.has(method)) {
+        problems.push(`plugin.json languageServers[${index}].${field} must not declare host-owned method ${method}`);
+      }
+    }
   }
 }
 const cargoVersion = /^\[package\][^[]*?^version = "([^"]+)"/ms.exec(readFileSync("backend/Cargo.toml", "utf8"))?.[1];
