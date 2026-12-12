@@ -33,8 +33,35 @@ function withBackendPath(manifest, path) {
   return copy;
 }
 
+const HOST_OWNED_LSP_METHODS = new Set([
+  "initialize",
+  "initialized",
+  "shutdown",
+  "exit",
+  "textDocument/didOpen",
+  "textDocument/didChange",
+  "textDocument/didClose",
+  "textDocument/didSave",
+  "textDocument/willSave",
+  "textDocument/willSaveWaitUntil",
+  "workspace/didChangeWorkspaceFolders",
+]);
+
 test("dist holds an archive to check", () => {
   assert.ok(archives.length > 0, `no dist/rust-support-${version}-*.zip; run node scripts/package.mjs`);
+});
+
+test("languageServers declare no host-owned LSP methods", () => {
+  for (const [index, server] of (source.languageServers ?? []).entries()) {
+    for (const field of ["forwardNotifications", "requestMethods"]) {
+      for (const method of server[field] ?? []) {
+        assert.ok(
+          !method.startsWith("$/") && !HOST_OWNED_LSP_METHODS.has(method),
+          `languageServers[${index}].${field} must not declare host-owned method ${method}`,
+        );
+      }
+    }
+  }
 });
 
 test("CodeLLDB is downloaded on first use, not packaged", () => {

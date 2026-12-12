@@ -26,7 +26,7 @@ let snapshot={document:{documentID:'document',version:1,path:relative},text:sour
 const registration=new Promise(resolve=>{registered=resolve;});
 let semanticError;
 const analyzer=new Client(process.env.RUSTUP??'rustup',['run','1.100.0','rust-analyzer'],{cwd:root,windowsHide:true,notifications:(method,params)=>{
- if(['textDocument/publishDiagnostics','$/progress'].includes(method)&&backendClient)backendClient.notify('lithe/host/languageServer/didReceiveNotification',{context:reference,serverID:'rust',generation:1,method,params});
+ if(method==='textDocument/publishDiagnostics'&&backendClient)backendClient.notify('lithe/host/languageServer/didReceiveNotification',{context:reference,serverID:'rust',generation:1,method,params});
 }});
 backendClient=new Client(backend,[],{cwd:repository,windowsHide:true,hostRequests:{
  'lithe/host/getCapabilities':()=>({services:{editor:{methods:['lithe/host/editor/registerActions']},run:{methods:['lithe/host/run/start']}}}),
