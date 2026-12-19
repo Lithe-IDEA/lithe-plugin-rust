@@ -33,8 +33,9 @@ jobs:
 
   # The backend, the Cargo build provider that also starts rust-analyzer, built
   # for each archive on the system that links it: a universal binary on macOS,
-  # x64 and ARM64 (cross-built with the MSVC ARM64 tools) on Windows. Its unit
-  # tests run where the runner can execute what it builds.
+  # x64 and ARM64 (cross-built with the MSVC ARM64 tools) on Windows, static
+  # musl programs on Linux x64 and ARM64 runners. Its unit tests run where the
+  # runner can execute what it builds.
   backend:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ${{ matrix.os }}
@@ -55,6 +56,14 @@ jobs:
             os: windows-latest
             targets: aarch64-pc-windows-msvc
             test: false
+          - platform: linux-x64
+            os: ubuntu-latest
+            targets: x86_64-unknown-linux-musl
+            test: true
+          - platform: linux-arm64
+            os: ubuntu-24.04-arm
+            targets: aarch64-unknown-linux-musl
+            test: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

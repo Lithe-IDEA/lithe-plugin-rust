@@ -9,12 +9,17 @@
 //   windows-x64     backend.exe for x86_64-pc-windows-msvc. Windows only.
 //   windows-arm64   backend.exe for aarch64-pc-windows-msvc, cross-built on x64
 //                   Windows with the MSVC ARM64 tools. Windows only.
+//   linux-x64       backend for x86_64-unknown-linux-musl. Linux x64 only.
+//   linux-arm64     backend for aarch64-unknown-linux-musl. Linux ARM64 only.
+//
+// The Linux backends link musl statically, so they run on any distribution
+// whatever its glibc; each is built on a machine of its own architecture.
 //
 // Next to the program it writes THIRD_PARTY_LICENSES.txt: every crate linked
 // into that platform's build, its license, and the license files it ships, read
 // from `cargo metadata`. The targets must be installed (`rustup target add`).
 //
-// Usage: node scripts/build-backend.mjs <darwin|windows-x64|windows-arm64>
+// Usage: node scripts/build-backend.mjs <darwin|windows-x64|windows-arm64|linux-x64|linux-arm64>
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -25,6 +30,8 @@ const PLATFORMS = {
   darwin: { host: "darwin", targets: ["aarch64-apple-darwin", "x86_64-apple-darwin"], program: "backend" },
   "windows-x64": { host: "win32", targets: ["x86_64-pc-windows-msvc"], program: "backend.exe" },
   "windows-arm64": { host: "win32", targets: ["aarch64-pc-windows-msvc"], program: "backend.exe" },
+  "linux-x64": { host: "linux", arch: "x64", targets: ["x86_64-unknown-linux-musl"], program: "backend" },
+  "linux-arm64": { host: "linux", arch: "arm64", targets: ["aarch64-unknown-linux-musl"], program: "backend" },
 };
 const BACKEND = resolve("backend");
 const CARGO_TIMEOUT_MS = 20 * 60_000;
@@ -37,6 +44,10 @@ if (!spec) {
 }
 if (process.platform !== spec.host) {
   console.error(`✗ ${platform} builds on ${spec.host}, this is ${process.platform}`);
+  process.exit(1);
+}
+if (spec.arch !== undefined && process.arch !== spec.arch) {
+  console.error(`✗ ${platform} builds on ${spec.arch}, this is ${process.arch}`);
   process.exit(1);
 }
 
