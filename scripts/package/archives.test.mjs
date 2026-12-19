@@ -1,6 +1,6 @@
 // Integration checks of the release archives, after scripts/package.mjs. They
 // check every archive dist/ holds, so a local run that packaged only darwin
-// checks that one; CI and the release package all three.
+// checks that one; CI and the release package all five.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -17,6 +17,8 @@ const archives = [
   { platform: "darwin", program: "bin/backend" },
   { platform: "windows-x64", program: "bin/backend.exe", machine: 0x8664 },
   { platform: "windows-arm64", program: "bin/backend.exe", machine: 0xaa64 },
+  { platform: "linux-x64", program: "bin/backend", elfMachine: 0x3e },
+  { platform: "linux-arm64", program: "bin/backend", elfMachine: 0xb7 },
 ]
   .map((archive) => ({ ...archive, path: resolve(`dist/rust-support-${version}-${archive.platform}.zip`) }))
   .filter((archive) => existsSync(archive.path));
@@ -31,6 +33,16 @@ function withBackendPath(manifest, path) {
   copy.backend.launch.path = path;
   for (const system of copy.buildSystems) system.provider.launch.path = path;
   return copy;
+}
+
+const PT_INTERP = 3;
+
+/** The type of each program header of a 64-bit little-endian ELF program. */
+function elfProgramHeaderTypes(program) {
+  const offset = Number(program.readBigUInt64LE(32));
+  const size = program.readUInt16LE(54);
+  const count = program.readUInt16LE(56);
+  return Array.from({ length: count }, (_, index) => program.readUInt32LE(offset + index * size));
 }
 
 const HOST_OWNED_LSP_METHODS = new Set([
@@ -88,7 +100,13 @@ for (const archive of archives) {
     const listing = execFileSync("unzip", ["-Z", archive.path, `${id}/${archive.program}`], { encoding: "utf8", timeout: 10_000 });
     assert.match(listing, /^-rwxr-xr-x/, "the archive keeps the program's mode");
     const program = read(archive, archive.program);
-    if (archive.machine === undefined) {
+    if (archive.elfMachine !== undefined) {
+      assert.equal(program.toString("latin1", 0, 4), "\x7fELF");
+      assert.equal(program[4], 2, "a 64-bit ELF program");
+      assert.equal(program[5], 1, "little-endian");
+      assert.equal(program.readUInt16LE(18), archive.elfMachine, "the ELF machine of the platform");
+      assert.ok(!elfProgramHeaderTypes(program).includes(PT_INTERP), "statically linked, with no dynamic loader to find");
+    } else if (archive.machine === undefined) {
       assert.equal(program.readUInt32BE(0), UNIVERSAL, "a universal Mach-O binary");
       const count = program.readUInt32BE(4);
       const cpus = Array.from({ length: count }, (_, index) => program.readUInt32BE(8 + index * 20)).sort();

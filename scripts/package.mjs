@@ -5,21 +5,24 @@
 //   dist/rust-support-<version>-darwin.zip         Apple Silicon and Intel Macs
 //   dist/rust-support-<version>-windows-x64.zip    Windows x64
 //   dist/rust-support-<version>-windows-arm64.zip  Windows ARM64
+//   dist/rust-support-<version>-linux-x64.zip      Linux x64
+//   dist/rust-support-<version>-linux-arm64.zip    Linux ARM64
 //
 // Each holds the package directory and the backend, built beforehand by
 // scripts/build-backend.mjs into .artifacts/backend-<platform>/: bin/backend, a
-// universal binary, on macOS and bin/backend.exe on Windows, with
+// universal binary, on macOS, bin/backend.exe on Windows and bin/backend, a
+// static musl program, on Linux, with
 // THIRD_PARTY_LICENSES.txt next to plugin.json. The backend is both the plugin
 // backend (it decides how rust-analyzer starts) and the Cargo build provider, so
 // the Windows archives' plugin.json names bin/backend.exe in both places; all
-// three declare the same version, pluginAPIVersion and requires, as the Store
+// five declare the same version, pluginAPIVersion and requires, as the Store
 // requires. Everything else, Lithe running the user's own cargo, rustup and
 // rust-analyzer, is the same on every platform. Nothing is downloaded at build or
 // install time: CodeLLDB is downloaded by Lithe the first time a debug session
 // needs it, from the pinned release the manifest's command installer names.
 // Packaging needs POSIX zip, so it runs on macOS or Linux.
 //
-// Usage: node scripts/package.mjs [--expect-tag <tag>] [--platforms darwin,windows-x64,windows-arm64]
+// Usage: node scripts/package.mjs [--expect-tag <tag>] [--platforms darwin,windows-x64,windows-arm64,linux-x64,linux-arm64]
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -47,6 +50,8 @@ const PLATFORMS = {
   darwin: { program: "backend", builtOn: "macOS" },
   "windows-x64": { program: "backend.exe", builtOn: "Windows" },
   "windows-arm64": { program: "backend.exe", builtOn: "Windows" },
+  "linux-x64": { program: "backend", builtOn: "Linux x64" },
+  "linux-arm64": { program: "backend", builtOn: "Linux ARM64" },
 };
 
 const { values } = parseArgs({

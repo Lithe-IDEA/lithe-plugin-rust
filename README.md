@@ -156,7 +156,8 @@ cargo 和 rustup 需要自己安装，推荐用 [rustup](https://rustup.rs)。�
 ## 安装
 
 1. 从 [Releases](https://github.com/Lithe-IDEA/lithe-plugin-rust/releases) 下载对应平台的包：macOS 用 `rust-support-<版本>-darwin.zip`（Apple Silicon 和 Intel 通用），
-   Windows 用 `rust-support-<版本>-windows-x64.zip` 或 `rust-support-<版本>-windows-arm64.zip`。
+   Windows 用 `rust-support-<版本>-windows-x64.zip` 或 `rust-support-<版本>-windows-arm64.zip`，
+   Linux 用 `rust-support-<版本>-linux-x64.zip` 或 `rust-support-<版本>-linux-arm64.zip`（静态链接 musl，不挑发行版）。
 2. 在 Lithe 的 **设置 → 插件** 里点标题栏右侧的 **从文件安装…**，选中 zip，核对 SHA-256 和权限后确认。
 3. 打开含 `Cargo.toml` 的项目：构建窗口出现 Cargo，打开 `.rs` 文件时启动 rust-analyzer。
 
@@ -191,12 +192,13 @@ rust-analyzer 和 CodeLLDB 的启动结果由 Lithe 记在插件的日志通道�
 ## 本地打包
 
 需要 Rust 1.100.0 工具链和对应的 target（`rustup target add`）、Node.js 22+ 和 `zip`。macOS 上构建 darwin（通用二进制，ad-hoc 签名），
-Windows 上构建 windows-x64 和 windows-arm64：
+Windows 上构建 windows-x64 和 windows-arm64，Linux x64 和 ARM64 机器上各自构建 linux-x64、linux-arm64（target 是
+`x86_64-unknown-linux-musl`、`aarch64-unknown-linux-musl`，不交叉编译）：
 
 ```bash
 (cd backend && cargo test --locked)            # 后端单元测试
 node scripts/build-backend.mjs darwin          # 写到 .artifacts/backend-darwin/
-node scripts/package.mjs --platforms darwin    # CI 和发布时三个平台都打
+node scripts/package.mjs --platforms darwin    # CI 和发布时五个平台都打
 node --test scripts/package/*.test.mjs         # 核对 dist/ 里的每个包
 ```
 
@@ -225,7 +227,7 @@ LITHE_TEST_RUST_PLUGIN_ARCHIVE="$PWD/dist/rust-support-0.1.1-darwin.zip" node sc
 
 ## 功能矩阵
 
-各项能力在 macOS 和 Windows 上的实现与验收状态见 [docs/feature-matrix.md](docs/feature-matrix.md)，改动插件行为时在同一个 PR 里更新它。
+各项能力在 macOS、Windows 和 Linux 上的实现与验收状态见 [docs/feature-matrix.md](docs/feature-matrix.md)，改动插件行为时在同一个 PR 里更新它。
 
 ## 发布新版本
 

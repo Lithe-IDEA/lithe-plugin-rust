@@ -18,12 +18,12 @@
 
 ## 总览
 
-| ID | 能力 | macOS | Windows | 最近验证 |
-| --- | --- | --- | --- | --- |
-| `rust-support-plugin` | rust-analyzer 代码智能，Cargo 构建、运行和依赖，cargo / rustup / rust-analyzer 工具定义 | implemented / pending | implemented / pending | 2026-11-21 macOS workbench 集成测试通过；Windows 后端只在 CI 构建，没有在 Windows 版 Lithe 里运行过 |
-| `rust-debug-codelldb` | 用按需下载的 CodeLLDB 调试二进制和示例 | implemented / pending | partial / pending | 2026-11-21 macOS workbench 集成测试通过；Windows 没有运行过；Windows ARM64 没有 CodeLLDB 包 |
-| `rust-settings-previews` | Rust 语言设置页和 Cargo 构建工具页里插件自己画的预览 | implemented / pending | implemented / pending | 2026-11-22 macOS 宿主端到端测试通过（本地 0.1.1 包，宿主 `a6afaaf`）；Windows 后端只在 CI 构建，没有在 Windows 版 Lithe 里运行过 |
-| `rust-project-generator` | 「新建项目」里的 Rust（Cargo 软件包），Cargo 选择 | implemented / pending | implemented / pending | 2026-11-21 macOS 宿主集成测试通过；Windows 没有运行过 |
+| ID | 能力 | macOS | Windows | Linux | 最近验证 |
+| --- | --- | --- | --- | --- | --- |
+| `rust-support-plugin` | rust-analyzer 代码智能，Cargo 构建、运行和依赖，cargo / rustup / rust-analyzer 工具定义 | implemented / pending | implemented / pending | implemented / pending | 2026-11-21 macOS workbench 集成测试通过；Windows 后端只在 CI 构建，没有在 Windows 版 Lithe 里运行过；2026-12-20 Linux 后端只在 CI 的 x64 / ARM64 runner 上构建和运行，没有在 Linux 版 Lithe 里运行过 |
+| `rust-debug-codelldb` | 用按需下载的 CodeLLDB 调试二进制和示例 | implemented / pending | partial / pending | implemented / pending | 2026-11-21 macOS workbench 集成测试通过；Windows 没有运行过；Windows ARM64 没有 CodeLLDB 包；Linux 没有运行过 |
+| `rust-settings-previews` | Rust 语言设置页和 Cargo 构建工具页里插件自己画的预览 | implemented / pending | implemented / pending | implemented / pending | 2026-11-22 macOS 宿主端到端测试通过（本地 0.1.1 包，宿主 `a6afaaf`）；Windows 后端只在 CI 构建，没有在 Windows 版 Lithe 里运行过；2026-12-20 Linux 后端只在 CI 的 x64 / ARM64 runner 上构建和运行，没有在 Linux 版 Lithe 里运行过 |
+| `rust-project-generator` | 「新建项目」里的 Rust（Cargo 软件包），Cargo 选择 | implemented / pending | implemented / pending | implemented / pending | 2026-11-21 macOS 宿主集成测试通过；Windows 没有运行过；Linux 没有运行过 |
 
 ## rust-support-plugin
 
@@ -40,6 +40,7 @@ Install rust-analyzer with rustup，前两项和高亮文档注释立即生效�
 | --- | --- | --- | --- |
 | macOS | implemented | pending | 发布包的后端是 Apple Silicon 和 Intel 的通用二进制 |
 | Windows | implemented | pending | `-windows-x64.zip` 和 `-windows-arm64.zip` 只有后端程序不同。rustup 在 Windows 上的代理是硬链接，cargo 的解析不依赖 Lithe-core-rust#135。见下文“Windows 安装包” |
+| Linux | implemented | pending | `-linux-x64.zip` 和 `-linux-arm64.zip` 的后端静态链接 musl，不依赖发行版的 glibc；工具定义在 `~/.cargo` 和 Linuxbrew 里查找 |
 
 **证据**：
 
@@ -99,6 +100,7 @@ CodeLLDB 不在插件包里：缺少 `codelldb` 时，插件详情的调试能�
 | --- | --- | --- | --- |
 | macOS | implemented | pending | Apple Silicon 和 Intel 各有 VSIX。需要支持下载型命令安装器的桌面端（1lck/Lithe-IDEA#2241，`commandInstallers` 1），桌面端 0.8.11 及更早版本拒绝安装这个插件 |
 | Windows | partial | pending | x64 下载 `codelldb-win32-x64.vsix`。ARM64：CodeLLDB 1.12.3 没有发布 Windows ARM64 的包，Core 不为这个平台提供安装，调试不可用，其他功能不受影响。见下文“Windows 安装包” |
+| Linux | implemented | pending | x64 / ARM64 分别下载 `codelldb-linux-x64.vsix` / `codelldb-linux-arm64.vsix` |
 
 **证据**：
 
@@ -144,6 +146,7 @@ Edition 2024（默认）或 2021。由模板写出 `Cargo.toml` 和忽略 `/targ
 | --- | --- | --- | --- |
 | macOS | implemented | pending | — |
 | Windows | implemented | pending | 模板与平台无关；还没有在 Windows 版 Lithe 里跑过 |
+| Linux | implemented | pending | 模板与平台无关；还没有在 Linux 版 Lithe 里跑过 |
 
 **证据**：
 
@@ -192,6 +195,7 @@ Edition 2024（默认）或 2021。由模板写出 `Cargo.toml` 和忽略 `/targ
 | --- | --- | --- | --- |
 | macOS | implemented | pending | 后端是 Apple Silicon 和 Intel 的通用二进制 |
 | Windows | implemented | pending | 后端在 CI 里为 x64 和 ARM64 构建；还没有在 Windows 版 Lithe 里打开过设置预览 |
+| Linux | implemented | pending | 后端在 CI 里为 x64 和 ARM64 构建；还没有在 Linux 版 Lithe 里打开过设置预览 |
 
 **证据**：
 
