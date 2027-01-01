@@ -18,19 +18,16 @@ jobs:
     permissions:
       contents: read
 
-  # Darwin needs Apple's SDK, lipo and codesign.
-  backend:
-    runs-on: ${{ matrix.os }}
+  darwin-build:
+    uses: ./.github/workflows/darwin.yml
+    permissions:
+      contents: read
+
+  linux-build:
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     permissions:
       contents: read
-    strategy:
-      matrix:
-        include:
-          - os: macos-15-intel
-            targets: aarch64-apple-darwin x86_64-apple-darwin
-          - os: ubuntu-24.04-arm
-            targets: aarch64-unknown-linux-musl x86_64-unknown-linux-musl
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,38 +35,26 @@ jobs:
           node-version: 22
       - uses: dtolnay/rust-toolchain@1.100.0
         with:
-          targets: ${{ matrix.targets }}
-      - name: Build the universal Mac backend
-        if: runner.os == 'macOS'
-        run: node scripts/build-backend.mjs darwin
+          targets: aarch64-unknown-linux-musl, x86_64-unknown-linux-musl
       - name: Build both Linux backends on ARM64
-        if: runner.os == 'Linux'
         env:
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
         run: |
           node scripts/build-backend.mjs linux-arm64
           node scripts/build-backend.mjs linux-x64
       - uses: actions/upload-artifact@v4
-        if: runner.os == 'macOS'
-        with:
-          name: backend-darwin
-          path: .artifacts/backend-darwin
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: runner.os == 'Linux'
         with:
           name: backend-linux-arm64
           path: .artifacts/backend-linux-arm64
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
-        if: runner.os == 'Linux'
         with:
           name: backend-linux-x64
           path: .artifacts/backend-linux-x64
           if-no-files-found: error
 
   release:
-    needs: [backend, windows-build]
+    needs: [darwin-build, linux-build, windows-build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
