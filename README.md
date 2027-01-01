@@ -191,9 +191,9 @@ rust-analyzer 和 CodeLLDB 的启动结果由 Lithe 记在插件的日志通道�
 
 ## 本地打包
 
-需要 Rust 1.100.0 工具链和对应的 target（`rustup target add`）、Node.js 22+ 和 `zip`。macOS 上构建 darwin（通用二进制，ad-hoc 签名），
-Windows 上构建 windows-x64 和 windows-arm64，Linux x64 和 ARM64 机器上各自构建 linux-x64、linux-arm64（target 是
-`x86_64-unknown-linux-musl`、`aarch64-unknown-linux-musl`，不交叉编译）：
+需要 Rust 1.100.0 工具链和对应的 target（`rustup target add`）、Node.js 22+ 和 `zip`。darwin 通用二进制可以在 macOS 上本地构建，也可以像发版流程一样，在 Linux 上用 Zig、`cargo-zigbuild` 和 `rcodesign` 构建并做 ad-hoc 签名。
+Windows 两种架构可以在 Windows 上用 MSVC 构建，也可以在 Linux 上用 `cargo-xwin` 和 LLVM 交叉编译。
+发版时，ARM64 Ubuntu 用 `rust-lld` 链接 x64 musl 后端，在本机编译 ARM64 musl 后端。PR 和 main 在各目标系统上运行 rust-analyzer 集成测试。
 
 ```bash
 (cd backend && cargo test --locked)            # 后端单元测试
