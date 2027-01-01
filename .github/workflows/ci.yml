@@ -31,11 +31,33 @@ jobs:
       - run: cargo build --locked --manifest-path backend/Cargo.toml
       - run: node scripts/run/actions.mjs backend/target/debug/backend
 
-  # The backend, the Cargo build provider that also starts rust-analyzer, built
-  # for each archive on the system that links it: a universal binary on macOS,
-  # x64 and ARM64 (cross-built with the MSVC ARM64 tools) on Windows, static
-  # musl programs on Linux x64 and ARM64 runners. Its unit tests run where the
-  # runner can execute what it builds.
+  windows-build:
+    uses: ./.github/workflows/windows.yml
+    permissions:
+      contents: read
+
+  # Run rust-analyzer against the same MSVC binary that goes into the ZIP.
+  windows:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    needs: windows-build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rust-analyzer, rust-src
+      - run: cargo test --locked --manifest-path backend/Cargo.toml
+      - uses: actions/download-artifact@v4
+        with:
+          name: backend-windows-x64
+          path: .artifacts/backend-windows-x64
+      - run: node scripts/run/actions.mjs .artifacts/backend-windows-x64/backend.exe
+
+  # Darwin needs lipo and codesign. Both Linux runners execute the musl binary.
   backend:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ${{ matrix.os }}
@@ -47,23 +69,12 @@ jobs:
           - platform: darwin
             os: macos-latest
             targets: aarch64-apple-darwin x86_64-apple-darwin
-            test: true
-          - platform: windows-x64
-            os: windows-latest
-            targets: x86_64-pc-windows-msvc
-            test: true
-          - platform: windows-arm64
-            os: windows-latest
-            targets: aarch64-pc-windows-msvc
-            test: false
           - platform: linux-x64
             os: ubuntu-latest
             targets: x86_64-unknown-linux-musl
-            test: true
           - platform: linux-arm64
             os: ubuntu-24.04-arm
             targets: aarch64-unknown-linux-musl
-            test: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -74,18 +85,12 @@ jobs:
           targets: ${{ matrix.targets }}
           components: rust-analyzer, rust-src
       - name: Test the backend
-        if: matrix.test
         working-directory: backend
         run: cargo test --locked
       - name: Build the backend
         run: node scripts/build-backend.mjs ${{ matrix.platform }}
       - name: Execute current file and an individual test with rust-analyzer
-        if: matrix.test
-        shell: bash
-        run: |
-          backend=".artifacts/backend-${{ matrix.platform }}/backend"
-          if [[ "$RUNNER_OS" == Windows ]]; then backend+=".exe"; fi
-          node scripts/run/actions.mjs "$backend"
+        run: node scripts/run/actions.mjs .artifacts/backend-${{ matrix.platform }}/backend
       - uses: actions/upload-artifact@v4
         with:
           name: backend-${{ matrix.platform }}
@@ -93,7 +98,7 @@ jobs:
           if-no-files-found: error
 
   package:
-    needs: backend
+    needs: [backend, windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

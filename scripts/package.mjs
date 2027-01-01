@@ -48,10 +48,10 @@ const HOST_OWNED_LSP_METHODS = new Set([
 ]);
 const PLATFORMS = {
   darwin: { program: "backend", builtOn: "macOS" },
-  "windows-x64": { program: "backend.exe", builtOn: "Windows" },
-  "windows-arm64": { program: "backend.exe", builtOn: "Windows" },
-  "linux-x64": { program: "backend", builtOn: "Linux x64" },
-  "linux-arm64": { program: "backend", builtOn: "Linux ARM64" },
+  "windows-x64": { program: "backend.exe", builtOn: "Linux (cargo-xwin) or Windows" },
+  "windows-arm64": { program: "backend.exe", builtOn: "Linux (cargo-xwin) or Windows" },
+  "linux-x64": { program: "backend", builtOn: "Linux" },
+  "linux-arm64": { program: "backend", builtOn: "Linux" },
 };
 
 const { values } = parseArgs({
